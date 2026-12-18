@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>엔센 일정 계산기</title>
+<meta name="claude:search" content="게임 연맹원이 함께 쓰는 엔센 공격 일정 계산기. 전쟁(5개)·연구(2개)·훈련(1개) 모드를 고른다. 접속 가능 시간, 보호 목표 시간, 건물별 남은 보호 시간을 넣으면 공격 출발과 점령 완료 일정이 나온다.">
+<style>
+:root{color-scheme:light;--bg:#eef4f8;--card:#fff;--ink:#14293d;--sub:#566b7e;--line:#c5d6e3;--ice:#1667a8;--on:#fff;--warn:#a23b16;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c29;--card:#182b3d;--ink:#e8f2fa;--sub:#a3b8ca;--line:#2e485f;--ice:#7cc4f4;--on:#0f1c29;--warn:#ffab8a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c29;--card:#182b3d;--ink:#e8f2fa;--sub:#a3b8ca;--line:#2e485f;--ice:#7cc4f4;--on:#0f1c29;--warn:#ffab8a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:520px;margin:auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.05rem;margin:24px 0 8px;color:var(--ice)}
+p{margin:4px 0;color:var(--sub);font-size:.9rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:.85rem;color:var(--sub);margin:6px 0 2px}
+input,select{width:100%;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+button{width:100%;font:inherit;font-weight:700;border:0;border-radius:10px;padding:13px;background:var(--ice);color:var(--on);margin-top:8px;cursor:pointer}
+pre{white-space:pre-wrap;font:inherit;font-size:.92rem;margin:0}
+.warn{color:var(--warn)}b{color:var(--ink)}summary{cursor:pointer}
+.day-card{padding:14px 0 6px;border-bottom:1px solid var(--line)}.day-card>b{font-size:1.05rem}
+.schedule-row{display:flex;align-items:center;gap:10px;padding:8px 0}
+.tm{font-size:1.15rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.schedule-row small{margin-left:auto;color:var(--sub);white-space:nowrap;font-size:.8rem}
+.badge{padding:5px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.expedition{background:#dceeff;color:#2465a5}
+.defense{background:#fff0d5;color:#a66b16}
+.c0{background:#dceeff;color:#2465a5}.c1{background:#ece6fb;color:#5b3fb0}.c2{background:#fde6dc;color:#a8461c}.c3{background:#dff3e4;color:#25703a}.c4{background:#e6e8ec;color:#4a525e}
+</style></head><body><main>
+<h1>🏰 엔센 일정 계산기</h1>
+<p>확인 시각만 UTC로 넣고, 나머지 시간과 결과는 한국시간(KST)이에요. 이동 20분, 점령 30분, 점령 후 72시간 보호로 계산해요. 24시간 공격 가능 시간 안에 점령까지 끝나도록, 보호 종료 후 23시간 10분 안에 출발하는 일정만 잡아요.</p>
+
+<h2>이벤트</h2>
+<div class="box"><select id="md"><option value="5">전쟁 · 엔센 5개</option><option value="2">연구 · 엔센 2개</option><option value="1">훈련 · 엔센 1개 (3일 연속)</option></select><button id="r3" type="button" hidden>보호 끝 = 시작 + 72시간</button></div>
+
+<h2>내가 접속 가능한 시간</h2>
+<div class="box row"><div><label for="ws">시작</label><input id="ws" type="time" value="12:00"></div><div><label for="we">끝</label><input id="we" type="time" value="20:00"></div></div>
+
+<h2>꼭 보호해야 하는 시간</h2>
+<p>앞뒤로 넉넉히 넣으세요. 이 시간은 켜진 엔센 전부에 똑같이 적용돼요.</p>
+<div class="box"><label for="ts">시작</label><input id="ts" type="datetime-local" value="2026-12-20T18:00"><label for="te">끝</label><input id="te" type="datetime-local" value="2026-12-21T04:00"></div>
+
+<h2>엔센 정보</h2>
+<p>게임 화면에 보이는 값을 넣어요. 안 쓰는 엔센은 남은 시간을 비워두세요.</p>
+<div class="box"><b>지금 UTC 시간을 입력하세요</b><p>남은 보호 시간을 확인한 순간의 게임 화면 시각이에요.</p><label for="nd">UTC 날짜</label><input id="nd" type="date"><div class="row"><div><label for="nh">시 (0~23)</label><input id="nh" type="number" min="0" max="23" inputmode="numeric"></div><div><label for="nm">분</label><input id="nm" type="number" min="0" max="59" inputmode="numeric"></div></div></div>
+<div id="bs"></div>
+<button id="go">일정 계산하기</button>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const names=["1번","2번","3번","4번","5번"],M=60000,H=60*M,$=i=>document.getElementById(i);
+names.forEach((n,i)=>{$("bs").insertAdjacentHTML("beforeend",`<div class="box" id="bx${i}"><label for="name${i}">엔센 이름</label><input id="name${i}" placeholder="${n} 엔센"><div class="row"><div><label for="al${i}">연맹</label><input id="al${i}" placeholder="예: KR1"></div><div><label for="lv${i}">레벨</label><input id="lv${i}" inputmode="numeric"></div></div><label for="st${i}">현재 상태</label><select id="st${i}"><option value="p">보호 중 (남은 보호 시간)</option><option value="o">쟁탈 가능 (남은 쟁탈 시간)</option></select><div class="row">${[["d","일"],["h","시간"],["m","분"]].map(([k,t])=>`<div><label for="${k}${i}">${t}</label><input id="${k}${i}" type="number" min="0" inputmode="numeric"></div>`).join("")}</div></div>`)});
+const parse=v=>Date.parse(v+":00Z"); // KST 벽시계 값을 그대로 계산
+const utcNow=()=>new Date().toISOString().slice(0,16);
+const fmt=t=>{const d=new Date(t),h=d.getUTCHours();return `${d.getUTCMonth()+1}/${d.getUTCDate()}(${"일월화수목금토"[d.getUTCDay()]}) ${h<12?"AM":"PM"} ${String(h%12||12).padStart(2,"0")}:${String(d.getUTCMinutes()).padStart(2,"0")}`};
+const dur=ms=>{const m=Math.round(ms/M);return m?`${Math.floor(m/60)?Math.floor(m/60)+"시간 ":""}${m%60}분`:"0분"};
+const mins=v=>{const [h,m]=v.split(":").map(Number);return h*60+m};
+
+function plan(E0,now,ws,we,T1,T2){
+  const len=(we-ws+1440)%1440||1440;
+  const ok=d=>((Math.floor(d/M)%1440)-ws+1440)%1440+50<=len;
+  const missing=iv=>{let t=T1,u=0;for(const [a,b] of iv){if(b<=t||a>=T2)continue;if(a>t)u+=a-t;t=Math.max(t,b)}return u+Math.max(0,T2-t)};
+  const first=[[now,E0]];
+  let level=[{E:E0,gap:0,path:[],iv:first}],best={...level[0],u:missing(first)};
+  const better=(a,b)=>a.u-b.u||a.gap-b.gap||a.path.length-b.path.length||b.E-a.E;
+  for(let n=1;n<=6;n++){
+    const next=new Map();
+    for(const s of level){
+      if(s.E>=T2)continue;
+      const from=Math.max(s.E,now),to=s.E+24*H-51*M,c=[Math.ceil(from/M)*M];
+      for(let d=Math.ceil(from/(5*M))*5*M;d<=to;d+=5*M)c.push(d);
+      for(const d of c){
+        if(d>to||!ok(d))continue;
+        const cap=d+50*M,E=cap+72*H,gap=s.gap+cap-s.E,old=next.get(E);
+        const st={E,gap,path:[...s.path,{d,cap,E,g:cap-s.E}],iv:[...s.iv,[cap,E]]};
+        st.u=missing(st.iv);
+        if(!old||better(st,old)<0)next.set(E,st);
+      }
+    }
+    level=[...next.values()];
+    for(const s of level)if(better(s,best)<0)best=s;
+  }
+  return best;
+}
+
+function save(){try{const o={};document.querySelectorAll("input,select").forEach(e=>{o[e.id]=e.value});localStorage.setItem("ensen",JSON.stringify(o))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem("ensen")||"{}");for(const k of ["ws","we","ts","te","md",...names.flatMap((_,i)=>["name","al","lv"].map(k=>k+i))])if(o[k])$(k).value=o[k]}catch(e){}
+names.forEach((n,i)=>{if($("name"+i).value===n+" 엔센")$("name"+i).value=""});
+function applyMode(){const k=+$("md").value;names.forEach((n,i)=>$("bx"+i).hidden=i>=k);$("r3").hidden=k!==1}
+applyMode();
+$("md").addEventListener("change",applyMode);
+$("r3").onclick=()=>{if(!$("ts").value)return;$("te").value=new Date(parse($("ts").value)+72*H).toISOString().slice(0,16);$("out").innerHTML="";save()};
+
+document.querySelectorAll("input,select").forEach(e=>e.oninput=()=>{$("out").innerHTML="";save()});
+$("go").insertAdjacentHTML("afterend",'<button id="rs" type="button">입력값 초기화</button>');
+$("rs").onclick=()=>{document.querySelectorAll("input").forEach(e=>e.value=e.defaultValue);[0,1,2,3,4].forEach(i=>$("st"+i).value="p");$("md").value="5";applyMode();try{localStorage.removeItem("ensen")}catch(e){}$("out").innerHTML=""};
+$("go").onclick=()=>{
+  save();
+  const out=$("out"),err=t=>out.innerHTML=`<p class="warn">${t}</p>`;
+  if(!$("ws").value||!$("we").value)return err("접속 가능 시간을 넣어주세요.");
+  const h=$("nh").value,m=$("nm").value;
+  if(h===""||m===""||h<0||h>24||m<0||m>59)return err("UTC 시는 0~23, 분은 0~59로 넣어주세요.");
+  const now=Date.parse($("nd").value+"T00:00Z")+h*H+m*M+9*H,T1=parse($("ts").value),T2=parse($("te").value);
+  if(!(now&&T1&&T2))return err("날짜와 시각을 모두 넣어주세요.");
+  if(T2<=T1)return err("보호 끝 시각이 시작보다 뒤여야 해요.");
+  let cards="",ev=[],res=[],bad="";
+  names.forEach((def,i)=>{
+    if(i>=+$("md").value)return;
+    const c=id=>$(id+i).value.replace(/[<>]/g,"").trim();
+    const v=["d","h","m"].map(c);
+    if(v.every(x=>x===""))return;
+    const al=c("al"),lv=c("lv"),n=[al,c("name")||def+" 엔센",lv&&"Lv."+lv].filter(Boolean).join(" ");
+    const rem=v[0]*24*H+v[1]*H+v[2]*M,open=c("st")==="o";
+    if(open&&rem>24*H){bad=n+": 쟁탈 가능 남은 시간은 24시간 이하여야 해요.";return}
+    const E0=open?now+rem-24*H:now+rem;
+    const r=plan(E0,now,mins($("ws").value),mins($("we").value),T1,T2);
+    let det="";
+    r.path.forEach((p,j)=>{
+      
+      ev.push({t:p.d,cap:p.cap,n,j:r.path.length>1?` ${j+1}차`:"",k:`${j+1}차`,cl:/원정/.test(n)?0:/무기/.test(n)?1:/방어/.test(n)?2:3+i%2});
+      det+=`<p><b>${j+1}차</b><br>출발 ${fmt(p.d)}<br>도착 ${fmt(p.d+20*M)}<br>점령 ${fmt(p.cap)}<br>보호 종료 ${fmt(p.E)}<br>보호 공백 ${dur(p.g)}</p>`;
+    });
+    res.push({n,gap:r.gap,u:r.u,k:r.path.length});
+    cards+=`<details class="box"><summary><b>${n}</b> · ${r.u?"⚠️":"✅"} 공격 ${r.path.length}회</summary><p>기존 보호 종료: ${fmt(E0)}<br>쟁탈 가능 종료: ${fmt(E0+24*H)}</p>${det}<p>공격 ${r.path.length}회, 총 공백 ${dur(r.gap)}<br>최종 보호 종료: ${fmt(r.E)}</p>${r.u?`<p class="warn">⚠️ 일정 불가: 목표 시간 중 ${dur(r.u)} 보호가 비어요. 위 일정은 가장 가까운 대안이에요. 접속 가능 시간을 넓혀 다시 계산해보세요.</p>`:"<p><b>✅ 목표 시간 보호 충족</b></p>"}</details>`;
+  });
+  if(bad)return err(bad);
+  if(!res.length)return err("엔센 남은 시간을 하나 이상 넣어주세요.");
+  ev.sort((a,b)=>a.t-b.t);
+  const tm=t=>fmt(t).replace(/^.*\) /,""),day=t=>new Date(t).getUTCDate(),line=e=>`${fmt(e.t)} 출발 → ${day(e.t)===day(e.cap)?tm(e.cap):fmt(e.cap)} 점령 | ${e.n}${e.j}`,lack=res.filter(r=>r.u).map(r=>`⚠️ ${r.n}: 보호 ${dur(r.u)} 부족`),text=[`🏰 엔센 일정 (보호 목표 ${fmt(T1)} ~ ${fmt(T2)})`,...(ev.length?ev.map(line):["추가 공격 필요 없어요."]),...lack].join("\n");
+  const wd=t=>{const d=new Date(t);return `${d.getUTCMonth()+1}/${d.getUTCDate()}(${"일월화수목금토"[d.getUTCDay()]})`},h24=t=>{const d=new Date(t);return String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")},groups={};
+  ev.forEach(e=>(groups[wd(e.t)]=groups[wd(e.t)]||[]).push(e));
+  const lackHtml=res.filter(r=>r.u).map(r=>`<div class="schedule-row"><span class="badge defense">부족</span>${r.n}<small>보호 ${dur(r.u)}</small></div>`).join(""),
+  dayHtml=(Object.entries(groups).map(([k,a])=>`<div class="day-card"><b>${k.replace("("," (")} · ${a.length}건</b>${a.map(e=>`<div class="schedule-row"><span class="badge c${e.cl}">${e.n}</span><span class="tm">${h24(e.t)} → ${day(e.t)===day(e.cap)?h24(e.cap):wd(e.cap)+" "+h24(e.cap)}</span><small>${e.k}</small></div>`).join("")}</div>`).join("")||"<p>추가 공격 필요 없어요.</p>")+(lackHtml?`<div class="day-card">${lackHtml}</div>`:"");
+  const long=res.reduce((a,b)=>b.gap>a.gap?b:a);
+  out.innerHTML=`<p>남은 시간 확인 시각(한국시간): <b>${fmt(now)}</b></p>${Math.abs(now-Date.now()-9*H)>H?'<p class="warn">⚠️ 입력한 UTC가 지금과 1시간 넘게 달라요. 한국시간을 넣은 건 아닌지 확인하세요.</p>':""}<h2>결과 요약</h2><div class="box"><p><b>${res.every(r=>!r.u)?"✅ 전체 목표 보호 충족":"⚠️ 충족 못 한 엔센이 있어요"}</b></p>${res.map(r=>`<p>${r.n}: 공격 ${r.k}회, 공백 ${dur(r.gap)}</p>`).join("")}<p>공백이 가장 긴 곳: ${long.n}</p></div><h2>일정</h2><p>보호 목표 ${fmt(T1)} ~ ${fmt(T2)}</p>${dayHtml}<button id="cp">일정 복사하기</button><details id="tx" class="box"><summary>복사될 텍스트 보기</summary><pre id="txt">${text}</pre></details><h2>엔센별 상세</h2>${cards}`;
+  $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(text);$("cp").textContent="복사했어요"}catch(e){$("tx").open=true;const r=document.createRange();r.selectNodeContents($("txt"));getSelection().removeAllRanges();getSelection().addRange(r);$("cp").textContent="일정이 선택됐어요. 길게 눌러 복사하세요"}};
+  out.scrollIntoView();
+};
+</script></body></html>
